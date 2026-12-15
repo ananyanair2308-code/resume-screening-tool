@@ -592,3 +592,81 @@ def test_google_sheets_unconfigured_and_mocked_export(monkeypatch: pytest.Monkey
     assert uploaded_rows[0][0] == "Candidate"
     assert uploaded_rows[1][0] == "Candidate A"
     mock_spreadsheet.share.assert_called_once()
+
+
+def test_vercel_lightweight_fallbacks_and_fastapi_endpoints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify pypdf fallback, pandas-free export, and FastAPI endpoints for Vercel."""
+    from fastapi import HTTPException, UploadFile
+    from api import index as vercel_api
+
+    # 1. Test pypdf PDF extraction fallback when PyMuPDF is absent
+    monkeypatch.setattr("resume_parser.fitz", None)
+    pdf_bytes = _create_pdf_bytes("Priya Nair\nPython Engineer with FastAPI and OpenAI API.")
+    parsed_pdf = parse_uploaded_resumes(
+        [
+            FakeUploadedFile("r1.pdf", pdf_bytes),
+            FakeUploadedFile("r2.txt", b"Marcus Chen\nPython SQL Analyst"),
+            FakeUploadedFile("r3.txt", b"Elena Morales\nGraphic Designer"),
+        ]
+    )
+    assert parsed_pdf[0].file_type == "PDF"
+    assert "Priya Nair" in parsed_pdf[0].text
+
+    # 2. Test FastAPI /api/status, /api/extract-jd, /api/analyse (Demo Mode + Real AI refusal), and exports
+    monkeypatch.setattr("ai_analyzer.load_dotenv", lambda **kwargs: False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    status_payload = vercel_api.get_status()
+    assert status_payload["openai_configured"] is False
+    assert status_payload["default_mode"] == "Demo Mode"
+
+    jd_upload = UploadFile(
+        filename="jd.txt",
+        file=BytesIO((SAMPLE_DATA_DIR / "sample_job_description.txt").read_bytes()),
+    )
+    jd_res = vercel_api.extract_jd(jd_upload)
+    assert "Senior Python & AI Application Engineer" in jd_res["text"]
+
+    uploads = [
+        UploadFile(filename="r1.pdf", file=BytesIO(pdf_bytes)),
+        UploadFile(filename="r2.txt", file=BytesIO((SAMPLE_DATA_DIR / "sample_resume_2.txt").read_bytes())),
+        UploadFile(filename="r3.txt", file=BytesIO((SAMPLE_DATA_DIR / "sample_resume_3.txt").read_bytes())),
+        UploadFile(filename="r4.txt", file=BytesIO((SAMPLE_DATA_DIR / "sample_resume_4.txt").read_bytes())),
+        UploadFile(filename="r5.txt", file=BytesIO((SAMPLE_DATA_DIR / "sample_resume_5_missing_info.txt").read_bytes())),
+    ]
+
+    demo_result = vercel_api.analyse_resumes(
+        resumes=uploads,
+        job_description=jd_res["text"],
+        mode="Demo Mode",
+    )
+    assert demo_result["is_demo"] is True
+    assert demo_result["summary"]["total"] == 5
+    assert len(demo_result["evaluations"]) == 5
+    for ev in demo_result["evaluations"]:
+        assert len(ev["reasons"]) == 3
+
+    # Real AI Mode without key must return HTTP 400 (never silent fallback)
+    uploads_real = [
+        UploadFile(filename=f"c{i}.txt", file=BytesIO(b"Python engineer"))
+        for i in range(3)
+    ]
+    with pytest.raises(HTTPException) as exc_info:
+        vercel_api.analyse_resumes(
+            resumes=uploads_real,
+            job_description=jd_res["text"],
+            mode="Real AI Analysis",
+        )
+    assert exc_info.value.status_code == 400
+
+    # 3. Test CSV and Excel export with pandas disabled (Vercel environment)
+    monkeypatch.setattr("results_export.pd", None)
+    export_req = vercel_api.ExportRequest(evaluations=demo_result["evaluations"])
+    csv_resp = vercel_api.export_csv(export_req)
+    assert b"Priya Nair" in csv_resp.body
+    excel_resp = vercel_api.export_excel(export_req)
+    wb = openpyxl.load_workbook(BytesIO(excel_resp.body))
+    assert "Screening Results" in wb.sheetnames
+    assert "Demo Mode" in str(wb["Summary"].cell(row=1, column=2).value)
