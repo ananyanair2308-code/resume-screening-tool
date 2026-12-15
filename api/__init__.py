@@ -1,0 +1,1 @@
+"""Vercel FastAPI serverless package."""
