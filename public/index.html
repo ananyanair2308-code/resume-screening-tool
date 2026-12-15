@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Screening &amp; Job Matching System</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --sidebar-bg: #0f2942;
+      --sidebar-card: rgba(255, 255, 255, 0.08);
+      --primary: #1e4976;
+      --primary-hover: #163759;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --success-bg: #dcfce7;
+      --success-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --error-bg: #fee2e2;
+      --error-fg: #991b1b;
+      --info-bg: #e0f2fe;
+      --info-fg: #075985;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #f8fafc;
+      padding: 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .sidebar h2 {
+      font-size: 1.15rem;
+      margin: 0;
+      color: #ffffff;
+    }
+
+    .sidebar h3 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #bfdbfe;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .side-card {
+      background: var(--sidebar-card);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 0.85rem 0.95rem;
+      font-size: 0.88rem;
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .rubric-table th,
+    .rubric-table td {
+      padding: 0.35rem 0.25rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: left;
+    }
+
+    .rubric-table td:last-child,
+    .rubric-table th:last-child {
+      text-align: right;
+    }
+
+    .main {
+      padding: 1.75rem 2rem 3rem;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f2942 0%, #1e4976 100%);
+      color: #ffffff;
+      padding: 1.45rem 1.75rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.75rem;
+    }
+
+    .hero p {
+      margin: 0;
+      color: #dce8f5;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.15rem;
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin: 0 0 0.9rem 0;
+    }
+
+    input[type="file"],
+    textarea,
+    input[type="text"],
+    input[type="email"],
+    select {
+      width: 100%;
+      font: inherit;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.65rem 1.15rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      color: var(--error-fg);
+      border: 1px solid #fca5a5;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border: 1px solid #fcd34d;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success-fg);
+      border: 1px solid #86efac;
+    }
+
+    .alert-info {
+      background: var(--info-bg);
+      color: var(--info-fg);
+      border: 1px solid #7dd3fc;
+    }
+
+    .file-table,
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+    }
+
+    .file-table th,
+    .file-table td,
+    .results-table th,
+    .results-table td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .file-table th,
+    .results-table th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    .metric-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin: 0.25rem 0 0.15rem;
+    }
+
+    .metric-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    .score-high {
+      background: var(--success-bg);
+      color: var(--success-fg);
+    }
+
+    .score-mid {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+
+    .score-low {
+      background: var(--error-bg);
+      color: var(--error-fg);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.25rem;
+      margin-top: 0.9rem;
+    }
+
+    .export-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    details {
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      background: #f8fafc;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .grid-2,
+      .metrics,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <h2>Screening Overview</h2>
+      </div>
+
+      <div class="side-card">
+        <h3>Analysis Mode</h3>
+        <label class="mode-option">
+          <input type="radio" name="analysisMode" value="Real AI Analysis" id="modeReal" />
+          <span>Real AI Analysis</span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="analysisMode" value="Demo Mode" id="modeDemo" checked />
+          <span>Demo Mode</span>
+        </label>
+        <p id="modeHint" style="margin: 0.45rem 0 0; font-size: 0.82rem; color: #dbeafe;"></p>
+      </div>
+
+      <div class="side-card">
+        <h3>Weighted Scoring Rubric</h3>
+        <table class="rubric-table">
+          <thead>
+            <tr><th>Criterion</th><th>Weight</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Required Skills Match</td><td>35%</td></tr>
+            <tr><td>Relevant Experience</td><td>25%</td></tr>
+            <tr><td>Educational Qualifications</td><td>15%</td></tr>
+            <tr><td>Job Role Relevance</td><td>15%</td></tr>
+            <tr><td>Additional Relevant Skills</td><td>10%</td></tr>
+            <tr><td><strong>Total</strong></td><td><strong>100%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="side-card">
+        <h3>System Status</h3>
+        <div id="statusText">Checking environment...</div>
+      </div>
+
+      <div class="side-card">
+        <h3>Score Legend</h3>
+        <div>75 – 100: Strong Match</div>
+        <div>50 – 74: Moderate Match</div>
+        <div>0 – 49: Low Match</div>
+      </div>
+
+      <div class="side-card">
+        <h3>Privacy &amp; Fairness</h3>
+        <p style="margin: 0; font-size: 0.82rem; color: #e2e8f0;">
+          <strong>Confidentiality Notice:</strong> Candidate resumes contain sensitive personal
+          information. Uploaded resumes are processed temporarily in memory only, never permanently
+          stored, and never uploaded to Google Sheets.
+        </p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="hero">
+        <h1>AI Resume Screening &amp; Job Matching System</h1>
+        <p>Objective, weighted AI-assisted resume comparison against your target job description.</p>
+      </header>
+
+      <section class="grid-2">
+        <div class="card">
+          <h2>Section A: Upload Resumes</h2>
+          <p class="caption">Upload between 3 and 5 candidate resumes in PDF or TXT format.</p>
+          <input type="file" id="resumeInput" accept=".pdf,.txt" multiple />
+          <div id="resumeValidationBox"></div>
+          <div id="resumeListBox"></div>
+        </div>
+
+        <div class="card">
+          <h2>Section B: Job Description</h2>
+          <p class="caption">Paste the target job description below or upload a TXT file.</p>
+          <input type="file" id="jdFileInput" accept=".txt" style="margin-bottom: 0.75rem;" />
+          <div id="jdFileAlert"></div>
+          <textarea
+            id="jdTextarea"
+            placeholder="Paste the job title, required skills, responsibilities, and qualifications here..."
+          ></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Section C: Analyse Resumes</h2>
+        <p class="caption" id="sectionCCaption">
+          Each resume is extracted in memory and evaluated independently against the job description.
+        </p>
+        <button id="analyseBtn" class="btn btn-primary" type="button">
+          <span id="analyseSpinner" class="spinner hidden"></span>
+          <span id="analyseBtnLabel">Analyse Resumes</span>
+        </button>
+        <div id="analysisAlert"></div>
+      </section>
+
+      <section id="resultsSection" class="card hidden" style="margin-top: 1.5rem;">
+        <h2 style="font-size: 1.35rem; margin-bottom: 0.5rem;">Screening Results Dashboard</h2>
+        <div id="demoBanner" class="alert alert-warn hidden">
+          <strong>Demo Mode — Simulated Evaluation Results:</strong> No OpenAI API call was made.
+          These scores, skills, and reasons are simulated for workflow demonstration only and must
+          not be treated as genuine AI candidate evaluations.
+        </div>
+
+        <div class="metrics">
+          <div class="metric-card">
+            <div class="metric-label">Highest-Scoring Candidate</div>
+            <div class="metric-value" id="topCandidateName">—</div>
+            <div class="metric-sub" id="topCandidateMeta">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Average Match Score</div>
+            <div class="metric-value" id="avgScoreValue">—</div>
+            <div class="metric-sub">Across all evaluated candidates</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Total Candidates Analysed</div>
+            <div class="metric-value" id="totalCandidatesValue">0</div>
+            <div class="metric-sub">Sorted highest to lowest score</div>
+          </div>
+        </div>
+
+        <h3>Candidate Comparison Table</h3>
+        <p class="caption">
+          Sorted from highest to lowest Match Score. Green (75–100): Strong Match | Amber (50–74):
+          Moderate Match | Red (0–49): Low Match.
+        </p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>Match Score</th>
+                <th>Matching Skills</th>
+                <th>Missing Skills</th>
+                <th>Reason 1</th>
+                <th>Reason 2</th>
+                <th>Reason 3</th>
+                <th>Assessment</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-top: 1.5rem;">Detailed Candidate View</h3>
+        <select id="candidateSelect" style="max-width: 520px;"></select>
+        <div id="candidateDetailBox" class="detail-grid"></div>
+
+        <div class="alert alert-info" style="margin-top: 1rem;">
+          Decision-Support Notice: AI evaluations are intended to assist human reviewers and must
+          not be treated as an automatic hiring or rejection decision.
+        </div>
+
+        <h3 style="margin-top: 1.5rem;">Export Results</h3>
+        <div class="export-row">
+          <button id="downloadCsvBtn" class="btn btn-secondary" type="button">
+            Download Results as CSV
+          </button>
+          <button id="downloadExcelBtn" class="btn btn-secondary" type="button">
+            Download Results as Excel (.xlsx)
+          </button>
+        </div>
+
+        <details>
+          <summary>Optional: Export Evaluation Results to Google Sheets</summary>
+          <p class="caption" style="margin-top: 0.65rem;">
+            Only evaluation results are exported to Google Sheets; raw resume files and resume text
+            are never uploaded.
+          </p>
+          <div style="display: grid; gap: 0.65rem; max-width: 560px;">
+            <input type="text" id="gsheetTitle" placeholder="Spreadsheet Title (optional)" />
+            <input
+              type="email"
+              id="gsheetEmail"
+              placeholder="Share Spreadsheet With Email (recommended)"
+            />
+            <label style="font-size: 0.85rem; color: var(--muted);">
+              Optional: Service Account JSON Key (used in memory only)
+              <input type="file" id="gsheetCreds" accept=".json" style="margin-top: 0.25rem;" />
+            </label>
+            <div>
+              <button id="gsheetBtn" class="btn btn-secondary" type="button">
+                Export to Google Sheets
+              </button>
+            </div>
+            <div id="gsheetAlert"></div>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const CRITERIA_LABELS = {
+      required_skills_match: "Required Skills Match (35%)",
+      relevant_experience: "Relevant Experience (25%)",
+      educational_qualifications: "Educational Qualifications (15%)",
+      job_role_relevance: "Job Role Relevance (15%)",
+      additional_relevant_skills: "Additional Relevant Skills (10%)",
+    };
+
+    const state = {
+      resumes: [],
+      evaluations: [],
+      openaiConfigured: false,
+    };
+
+    const els = {
+      modeReal: document.getElementById("modeReal"),
+      modeDemo: document.getElementById("modeDemo"),
+      modeHint: document.getElementById("modeHint"),
+      statusText: document.getElementById("statusText"),
+      resumeInput: document.getElementById("resumeInput"),
+      resumeValidationBox: document.getElementById("resumeValidationBox"),
+      resumeListBox: document.getElementById("resumeListBox"),
+      jdFileInput: document.getElementById("jdFileInput"),
+      jdFileAlert: document.getElementById("jdFileAlert"),
+      jdTextarea: document.getElementById("jdTextarea"),
+      sectionCCaption: document.getElementById("sectionCCaption"),
+      analyseBtn: document.getElementById("analyseBtn"),
+      analyseSpinner: document.getElementById("analyseSpinner"),
+      analyseBtnLabel: document.getElementById("analyseBtnLabel"),
+      analysisAlert: document.getElementById("analysisAlert"),
+      resultsSection: document.getElementById("resultsSection"),
+      demoBanner: document.getElementById("demoBanner"),
+      topCandidateName: document.getElementById("topCandidateName"),
+      topCandidateMeta: document.getElementById("topCandidateMeta"),
+      avgScoreValue: document.getElementById("avgScoreValue"),
+      totalCandidatesValue: document.getElementById("totalCandidatesValue"),
+      comparisonBody: document.getElementById("comparisonBody"),
+      candidateSelect: document.getElementById("candidateSelect"),
+      candidateDetailBox: document.getElementById("candidateDetailBox"),
+      downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+      downloadExcelBtn: document.getElementById("downloadExcelBtn"),
+      gsheetTitle: document.getElementById("gsheetTitle"),
+      gsheetEmail: document.getElementById("gsheetEmail"),
+      gsheetCreds: document.getElementById("gsheetCreds"),
+      gsheetBtn: document.getElementById("gsheetBtn"),
+      gsheetAlert: document.getElementById("gsheetAlert"),
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getSelectedMode() {
+      return els.modeReal.checked ? "Real AI Analysis" : "Demo Mode";
+    }
+
+    function updateModeUI() {
+      const mode = getSelectedMode();
+      if (mode === "Demo Mode") {
+        els.modeHint.textContent =
+          "Demo Mode uses clearly labelled simulated local evaluations without an API key.";
+        els.sectionCCaption.textContent = state.openaiConfigured
+          ? "Demo Mode active: simulated evaluations (no OpenAI API call)."
+          : "Demo Mode active (no OPENAI_API_KEY configured yet). Test right away or configure OPENAI_API_KEY in Vercel Environment Variables.";
+      } else {
+        els.modeHint.textContent =
+          "Real AI Analysis calls the OpenAI API using your configured OPENAI_API_KEY.";
+        els.sectionCCaption.textContent =
+          "Real AI Analysis active: each resume is extracted in memory and evaluated independently via the OpenAI API.";
+      }
+    }
+
+    function scoreBadgeInfo(score) {
+      if (score >= 75) return { cls: "score-high", label: "Strong Match" };
+      if (score >= 50) return { cls: "score-mid", label: "Moderate Match" };
+      return { cls: "score-low", label: "Low Match" };
+    }
+
+    function showAlert(container, kind, message) {
+      if (!message) {
+        container.innerHTML = "";
+        return;
+      }
+      container.innerHTML = `<div class="alert alert-${kind}">${escapeHtml(message)}</div>`;
+    }
+
+    function renderResumeValidation() {
+      const files = state.resumes;
+      if (!files.length) {
+        showAlert(els.resumeValidationBox, "info", "No resumes uploaded yet. Upload 3 to 5 PDF or TXT files.");
+        els.resumeListBox.innerHTML = "";
+        return;
+      }
+
+      const invalidExts = [];
+      const rows = files
+        .map((file) => {
+          const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+          const valid = ext === "pdf" || ext === "txt";
+          if (!valid) invalidExts.push(file.name);
+          const kb = (file.size / 1024).toFixed(1);
+          return `<tr><td>${escapeHtml(file.name)}</td><td>${escapeHtml(
+            valid ? ext.toUpperCase() : "INVALID"
+          )}</td><td>${kb} KB</td></tr>`;
+        })
+        .join("");
+
+      els.resumeListBox.innerHTML = `
+        <table class="file-table">
+          <thead><tr><th>Filename</th><th>Format</th><th>Size</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+
+      if (invalidExts.length) {
+        showAlert(
+          els.resumeValidationBox,
+          "error",
+          `Unsupported file format: ${invalidExts.join(", ")}. Only PDF and TXT files are allowed.`
+        );
+      } else if (files.length < 3 || files.length > 5) {
+        showAlert(
+          els.resumeValidationBox,
+          "error",
+          `Invalid number of resumes: ${files.length} uploaded. Please upload between 3 and 5 resumes.`
+        );
+      } else {
+        showAlert(els.resumeValidationBox, "success", `${files.length} resumes ready for analysis.`);
+      }
+    }
+
+    function renderCandidateDetail(index) {
+      const item = state.evaluations[index];
+      if (!item) return;
+      const badge = scoreBadgeInfo(item.match_score);
+      const modeTag = item.is_demo ? "Simulated Demo Result" : "OpenAI AI Evaluation";
+      const criteriaRows = Object.entries(CRITERIA_LABELS)
+        .filter(([k]) => item.criteria_scores && k in item.criteria_scores)
+        .map(
+          ([k, label]) =>
+            `<tr><td>${escapeHtml(label)}</td><td><strong>${item.criteria_scores[k]}/100</strong></td></tr>`
+        )
+        .join("");
+
+      els.candidateDetailBox.innerHTML = `
+        <div>
+          <h4 style="margin: 0 0 0.25rem; font-size: 1.15rem;">${escapeHtml(item.candidate_name)}</h4>
+          <p class="caption" style="margin-bottom: 0.55rem;">
+            Source File: <code>${escapeHtml(item.source_filename)}</code> | Mode: <strong>${modeTag}</strong>
+          </p>
+          <span class="badge ${badge.cls}">Match Score: ${item.match_score}/100 — ${badge.label}</span>
+          <p style="margin-top: 0.9rem;"><strong>Overall Assessment</strong><br/>${escapeHtml(
+            item.overall_assessment
+          )}</p>
+          <p><strong>Relevant Experience Summary</strong><br/>${escapeHtml(
+            item.relevant_experience_summary
+          )}</p>
+          <p style="margin-bottom: 0.35rem;"><strong>Three Evidence-Based Reasons</strong></p>
+          <ol style="margin-top: 0;">
+            ${item.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}
+          </ol>
+        </div>
+        <div>
+          <p><strong>Matching Skills</strong><br/>${escapeHtml(item.matching_skills.join(", "))}</p>
+          <p><strong>Missing or Unverified Required Skills</strong><br/>${escapeHtml(
+            item.missing_skills.join(", ")
+          )}</p>
+          ${
+            criteriaRows
+              ? `<p style="margin-bottom: 0.35rem;"><strong>Weighted Criteria Breakdown</strong></p>
+                 <table class="file-table">
+                   <thead><tr><th>Criterion</th><th>Score</th></tr></thead>
+                   <tbody>${criteriaRows}</tbody>
+                 </table>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    function renderResults(data) {
+      state.evaluations = data.evaluations || [];
+      if (!state.evaluations.length) {
+        els.resultsSection.classList.add("hidden");
+        return;
+      }
+
+      els.resultsSection.classList.remove("hidden");
+      els.demoBanner.classList.toggle("hidden", !data.is_demo);
+
+      const top = data.summary.top_candidate;
+      els.topCandidateName.textContent = top.candidate_name;
+      els.topCandidateMeta.textContent = `Match Score: ${top.match_score} / 100 (${top.source_filename})`;
+      els.avgScoreValue.textContent = `${data.summary.average_score} / 100`;
+      els.totalCandidatesValue.textContent = String(data.summary.total);
+
+      els.comparisonBody.innerHTML = state.evaluations
+        .map((item) => {
+          const badge = scoreBadgeInfo(item.match_score);
+          return `
+            <tr>
+              <td><strong>${escapeHtml(item.candidate_name)}</strong></td>
+              <td><span class="badge ${badge.cls}">${item.match_score} / 100</span></td>
+              <td>${escapeHtml(item.matching_skills.join(", "))}</td>
+              <td>${escapeHtml(item.missing_skills.join(", "))}</td>
+              <td>${escapeHtml(item.reasons[0] || "")}</td>
+              <td>${escapeHtml(item.reasons[1] || "")}</td>
+              <td>${escapeHtml(item.reasons[2] || "")}</td>
+              <td>${escapeHtml(item.overall_assessment)}</td>
+            </tr>`;
+        })
+        .join("");
+
+      els.candidateSelect.innerHTML = state.evaluations
+        .map(
+          (item, idx) =>
+            `<option value="${idx}">${idx + 1}. ${escapeHtml(item.candidate_name)} — ${
+              item.match_score
+            }/100 (${escapeHtml(item.source_filename)})</option>`
+        )
+        .join("");
+      renderCandidateDetail(0);
+    }
+
+    async function downloadReport(endpoint, filename) {
+      if (!state.evaluations.length) return;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ evaluations: state.evaluations }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showAlert(els.analysisAlert, "error", err.detail || "Export failed.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        state.openaiConfigured = Boolean(data.openai_configured);
+        if (data.default_mode === "Real AI Analysis") {
+          els.modeReal.checked = true;
+        } else {
+          els.modeDemo.checked = true;
+        }
+        els.statusText.innerHTML = `
+          <div>OpenAI API Key: <strong>${
+            data.openai_configured ? "Configured" : "Not configured"
+          }</strong></div>
+          <div style="margin-top: 0.25rem;">Google Sheets: <strong>${
+            data.google_sheets_configured ? "Configured" : "Optional"
+          }</strong></div>
+        `;
+      } catch {
+        els.statusText.textContent = "Could not load status.";
+      }
+      updateModeUI();
+      renderResumeValidation();
+    }
+
+    els.modeReal.addEventListener("change", updateModeUI);
+    els.modeDemo.addEventListener("change", updateModeUI);
+
+    els.resumeInput.addEventListener("change", () => {
+      state.resumes = Array.from(els.resumeInput.files || []);
+      renderResumeValidation();
+    });
+
+    els.jdFileInput.addEventListener("change", async () => {
+      const file = els.jdFileInput.files && els.jdFileInput.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      showAlert(els.jdFileAlert, "", "");
+      try {
+        const res = await fetch("/api/extract-jd", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(els.jdFileAlert, "error", data.detail || "Could not read TXT file.");
+          return;
+        }
+        els.jdTextarea.value = data.text;
+        showAlert(els.jdFileAlert, "success", `Loaded job description from '${file.name}'.`);
+      } catch {
+        showAlert(els.jdFileAlert, "error", "Failed to read job description file.");
+      }
+    });
+
+    els.analyseBtn.addEventListener("click", async () => {
+      showAlert(els.analysisAlert, "", "");
+      const jdText = els.jdTextarea.value.trim();
+      if (!jdText) {
+        showAlert(
+          els.analysisAlert,
+          "error",
+          "Job description cannot be empty. Please paste a job description or upload a TXT file."
+        );
+        return;
+      }
+      if (state.resumes.length < 3 || state.resumes.length > 5) {
+        showAlert(
+          els.analysisAlert,
+          "error",
+          `Please upload between 3 and 5 resumes. Currently uploaded: ${state.resumes.length}.`
+        );
+        return;
+      }
+
+      const formData = new FormData();
+      state.resumes.forEach((f) => formData.append("resumes", f));
+      formData.append("job_description", jdText);
+      formData.append("mode", getSelectedMode());
+
+      els.analyseBtn.disabled = true;
+      els.analyseSpinner.classList.remove("hidden");
+      els.analyseBtnLabel.textContent = "Analysing Resumes...";
+
+      try {
+        const res = await fetch("/api/analyse", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(els.analysisAlert, "error", data.detail || "Analysis failed.");
+          return;
+        }
+        showAlert(
+          els.analysisAlert,
+          data.is_demo ? "warn" : "success",
+          data.is_demo
+            ? `Completed simulated Demo Mode evaluation for ${data.summary.total} candidates.`
+            : `Completed OpenAI evaluation for ${data.summary.total} candidates.`
+        );
+        renderResults(data);
+      } catch {
+        showAlert(els.analysisAlert, "error", "Network error while communicating with API.");
+      } finally {
+        els.analyseBtn.disabled = false;
+        els.analyseSpinner.classList.add("hidden");
+        els.analyseBtnLabel.textContent = "Analyse Resumes";
+      }
+    });
+
+    els.candidateSelect.addEventListener("change", () => {
+      renderCandidateDetail(Number(els.candidateSelect.value));
+    });
+
+    els.downloadCsvBtn.addEventListener("click", () =>
+      downloadReport("/api/export/csv", "resume_screening_results.csv")
+    );
+    els.downloadExcelBtn.addEventListener("click", () =>
+      downloadReport("/api/export/excel", "resume_screening_results.xlsx")
+    );
+
+    els.gsheetBtn.addEventListener("click", async () => {
+      showAlert(els.gsheetAlert, "", "");
+      let credentialsJson = null;
+      const credFile = els.gsheetCreds.files && els.gsheetCreds.files[0];
+      if (credFile) {
+        credentialsJson = await credFile.text();
+      }
+      els.gsheetBtn.disabled = true;
+      try {
+        const res = await fetch("/api/export/gsheets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            evaluations: state.evaluations,
+            spreadsheet_title: els.gsheetTitle.value,
+            share_with_email: els.gsheetEmail.value,
+            credentials_json: credentialsJson,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(els.gsheetAlert, "error", data.detail || "Google Sheets export failed.");
+          return;
+        }
+        const msg = data.warning
+          ? `Exported to Google Sheets: ${data.url} (${data.warning})`
+          : `Exported to Google Sheets: ${data.url}`;
+        showAlert(els.gsheetAlert, "success", msg);
+      } catch {
+        showAlert(els.gsheetAlert, "error", "Failed to export to Google Sheets.");
+      } finally {
+        els.gsheetBtn.disabled = false;
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>
