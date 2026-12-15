@@ -1,0 +1,25 @@
+Priya Nair
+Senior Python & AI Engineer
+Email: priya.nair@example.com | GitHub: github.com/priyanair-dev
+
+Professional Summary:
+Python and AI application engineer with 5.5 years of experience building LLM-powered document analysis platforms, REST APIs, and interactive analytics dashboards.
+
+Technical Skills:
+- Languages: Python, SQL
+- AI & LLM: OpenAI API (GPT-4o, structured JSON outputs), prompt engineering, evaluation guardrails
+- Frameworks & Tools: Streamlit, FastAPI, PyMuPDF (fitz), pdfplumber, Pandas, OpenPyXL, pytest, Git
+- Cloud & DevOps: Docker, AWS (EC2, S3), Google Sheets API (gspread)
+
+Work Experience:
+Senior Python Engineer | FinTech Insights Pvt Ltd | 2022 – Present
+- Architected an internal document screening application in Python and Streamlit using PyMuPDF and the OpenAI API, reducing manual review time by 60%.
+- Implemented strict JSON schema validation, retry/error handling for API rate limits, and OpenPyXL Excel report exports.
+- Wrote automated pytest suites covering document parsing, scoring validation, and CSV/Excel exports.
+
+Python Backend Developer | CloudScale Systems | 2020 – 2022
+- Built FastAPI microservices processing PDF invoices and exporting structured Pandas DataFrames to Excel and Google Sheets.
+- Containerized services with Docker and deployed to AWS.
+
+Education:
+B.Tech in Computer Science and Engineering — National Institute of Technology (2016 – 2020)

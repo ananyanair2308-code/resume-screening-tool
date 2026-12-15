@@ -1,0 +1,22 @@
+Arjun Verma
+Software Engineer (Python / Backend)
+Email: arjun.verma@example.com
+
+Summary:
+Backend software engineer with 4 years of Python experience building web APIs, data processing pipelines, and internal tools.
+
+Technical Skills:
+- Python, FastAPI, Flask, Django
+- Pandas, PyMuPDF, PostgreSQL, Docker, Git, pytest
+- Familiar with OpenAI Chat Completions API (prototype chatbot project)
+
+Work Experience:
+Software Engineer | MedDocs Tech | 2022 – Present
+- Developed Python backend services using FastAPI to extract text from medical PDF forms with PyMuPDF and validate fields.
+- Built automated unit and integration tests using pytest and Docker Compose.
+
+Junior Software Engineer | WebCraft Solutions | 2020 – 2022
+- Implemented REST endpoints in Flask and exported analytics tables to CSV via Pandas.
+
+Education:
+B.E. in Information Technology — Pune Institute of Computer Technology (2016 – 2020)

@@ -1,0 +1,19 @@
+Job Title: Data Analyst
+Location: Remote
+Employment Type: Full-Time
+
+Role Overview:
+We are looking for a detail-oriented Data Analyst to transform raw operational and customer datasets into actionable business insights, dashboards, and executive reports.
+
+Required Skills:
+- Strong SQL querying and relational database analysis (PostgreSQL or MySQL)
+- Proficiency in Python (Pandas, NumPy) or R for data cleaning and exploratory analysis
+- Experience creating business dashboards in Power BI, Tableau, or Looker
+- Advanced Microsoft Excel skills (pivot tables, formulas, reporting automation)
+
+Preferred / Additional Skills:
+- Familiarity with A/B testing and statistical hypothesis testing
+- Experience presenting insights to non-technical stakeholders
+
+Educational Qualifications:
+- Bachelor's degree in Statistics, Mathematics, Economics, Computer Science, or related quantitative field.

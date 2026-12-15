@@ -1,0 +1,24 @@
+Marcus Chen
+Data & Automation Developer
+Email: marcus.chen@example.com
+
+Summary:
+Software developer with 3 years of experience in Python data pipelines, reporting automation, and business intelligence dashboards.
+
+Technical Skills:
+- Python (Pandas, NumPy), SQL (PostgreSQL)
+- Tableau, Power BI, Microsoft Excel (OpenPyXL)
+- Basic REST API consumption, Git, pytest
+
+Work Experience:
+Data & Python Analyst | RetailMetrics Corp | 2023 – Present
+- Built Python and Pandas ETL scripts to clean customer transaction data and generate weekly Excel reports using OpenPyXL.
+- Developed Power BI and Tableau dashboards for operations leadership.
+- Consumed external REST APIs to enrich product datasets.
+
+Junior Analyst | BrightPath Consulting | 2021 – 2023
+- Maintained SQL reporting queries and automated Excel summary workbooks.
+- Performed A/B test analysis for marketing campaigns.
+
+Education:
+B.S. in Statistics and Economics — University of Washington (2017 – 2021)

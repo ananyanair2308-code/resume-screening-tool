@@ -1,0 +1,11 @@
+Technical Summary:
+Experienced Python developer focused on scripting, automation, and internal web utilities.
+
+Skills:
+- Python, Streamlit, Pandas, Git
+- OpenAI API integration for internal text summarization
+- CSV and Excel report generation
+
+Recent Projects:
+- Built a Streamlit dashboard to summarize customer support tickets using the OpenAI API and export results to CSV.
+- Wrote Python scripts for log parsing and automated weekly summaries.

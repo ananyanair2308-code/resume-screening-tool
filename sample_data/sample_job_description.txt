@@ -1,0 +1,27 @@
+Job Title: Senior Python & AI Application Engineer
+Location: Hybrid / Remote
+Employment Type: Full-Time
+
+Role Overview:
+We are seeking a Senior Python & AI Application Engineer to build, deploy, and maintain LLM-powered enterprise web applications and automated document-processing pipelines.
+
+Required Skills:
+- Strong proficiency in Python (4+ years of production experience)
+- Experience integrating OpenAI API or similar LLM APIs with structured JSON outputs
+- Proficiency with FastAPI or Streamlit for building user-facing applications
+- Experience with PDF/document parsing (PyMuPDF, pdfplumber, or OCR pipelines)
+- Familiarity with Pandas and data export workflows (CSV/Excel)
+- Solid understanding of Git, REST APIs, and automated testing (pytest)
+
+Preferred / Additional Skills:
+- Experience with Docker and cloud deployment (AWS, GCP, or Azure)
+- Familiarity with Google Sheets API or enterprise reporting integrations
+- Knowledge of prompt engineering and AI evaluation guardrails
+
+Educational Qualifications:
+- Bachelor's or Master's degree in Computer Science, Software Engineering, Data Science, or equivalent practical experience.
+
+Responsibilities:
+- Design and maintain modular Python backend services and Streamlit dashboards.
+- Build reliable document ingestion and structured LLM evaluation workflows.
+- Implement comprehensive error handling, unit tests, and privacy-preserving data handling.
