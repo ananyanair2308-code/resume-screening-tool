@@ -39,8 +39,17 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 310px minmax(0, 1fr);
       min-height: 100vh;
+    }
+
+    .sidebar,
+    .main,
+    .card,
+    .grid-2 > *,
+    .metrics > *,
+    .detail-grid > * {
+      min-width: 0;
     }
 
     .sidebar {
@@ -266,7 +275,10 @@
     }
 
     .table-wrap {
+      width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .metrics {
@@ -375,12 +387,15 @@
 
     @media (max-width: 960px) {
       .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .main {
+        padding: 1rem;
       }
       .grid-2,
       .metrics,
       .detail-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   </style>
