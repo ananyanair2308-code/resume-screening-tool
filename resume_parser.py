@@ -7,13 +7,22 @@ persisting candidate files to disk.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Iterable
 
 try:
     import pymupdf as fitz
 except ImportError:  # pragma: no cover - compatibility with older PyMuPDF releases
-    import fitz
+    try:
+        import fitz
+    except ImportError:
+        fitz = None
+
+try:
+    from pypdf import PdfReader
+except ImportError:  # pragma: no cover
+    PdfReader = None
 
 MIN_RESUMES = 3
 MAX_RESUMES = 5
@@ -112,7 +121,7 @@ def _decode_plain_text(raw_bytes: bytes, filename: str, label: str) -> str:
 
 
 def _extract_pdf_text(raw_bytes: bytes, filename: str) -> str:
-    """Extract text from an in-memory PDF byte buffer using PyMuPDF."""
+    """Extract text from an in-memory PDF byte buffer using PyMuPDF or pypdf."""
     if not raw_bytes:
         raise ResumeValidationError(f"Resume '{filename}' is empty.")
 
@@ -121,19 +130,39 @@ def _extract_pdf_text(raw_bytes: bytes, filename: str) -> str:
             f"File '{filename}' is not a valid PDF document."
         )
 
-    try:
-        with fitz.open(stream=raw_bytes, filetype="pdf") as document:
-            if document.is_encrypted:
+    pages: list[str] = []
+    if fitz is not None:
+        try:
+            with fitz.open(stream=raw_bytes, filetype="pdf") as document:
+                if document.is_encrypted:
+                    raise ResumeExtractionError(
+                        f"PDF '{filename}' is password-protected and cannot be read."
+                    )
+                pages = [page.get_text("text").strip() for page in document]
+        except ResumeExtractionError:
+            raise
+        except Exception as exc:
+            raise ResumeExtractionError(
+                f"Failed to extract text from PDF '{filename}': {exc}"
+            ) from exc
+    elif PdfReader is not None:
+        try:
+            reader = PdfReader(BytesIO(raw_bytes))
+            if reader.is_encrypted:
                 raise ResumeExtractionError(
                     f"PDF '{filename}' is password-protected and cannot be read."
                 )
-            pages = [page.get_text("text").strip() for page in document]
-    except ResumeExtractionError:
-        raise
-    except Exception as exc:
+            pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        except ResumeExtractionError:
+            raise
+        except Exception as exc:
+            raise ResumeExtractionError(
+                f"Failed to extract text from PDF '{filename}': {exc}"
+            ) from exc
+    else:  # pragma: no cover
         raise ResumeExtractionError(
-            f"Failed to extract text from PDF '{filename}': {exc}"
-        ) from exc
+            "No PDF extraction library is installed (PyMuPDF or pypdf)."
+        )
 
     combined = "\n\n".join(page for page in pages if page).strip()
     if not combined:
@@ -144,9 +173,8 @@ def _extract_pdf_text(raw_bytes: bytes, filename: str) -> str:
     return combined
 
 
-def parse_resume_file(uploaded_file: Any) -> ParsedResume:
-    """Validate and extract text from a single PDF or TXT resume file."""
-    filename, raw_bytes = _read_uploaded_bytes(uploaded_file)
+def parse_resume_bytes(filename: str, raw_bytes: bytes) -> ParsedResume:
+    """Validate and extract text from raw in-memory PDF or TXT bytes."""
     ext = validate_resume_extension(filename)
 
     if ext == ".txt":
@@ -155,6 +183,12 @@ def parse_resume_file(uploaded_file: Any) -> ParsedResume:
         text = _extract_pdf_text(raw_bytes, filename)
 
     return ParsedResume(filename=filename, file_type=ext.lstrip(".").upper(), text=text)
+
+
+def parse_resume_file(uploaded_file: Any) -> ParsedResume:
+    """Validate and extract text from a single PDF or TXT resume file."""
+    filename, raw_bytes = _read_uploaded_bytes(uploaded_file)
+    return parse_resume_bytes(filename, raw_bytes)
 
 
 def parse_uploaded_resumes(uploaded_files: Iterable[Any]) -> list[ParsedResume]:

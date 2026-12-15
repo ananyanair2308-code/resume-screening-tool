@@ -5,14 +5,18 @@ Exports evaluation summaries only; raw candidate resumes are never exported or s
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from datetime import datetime, timezone
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Any, Sequence
 
-import pandas as pd
+try:
+    import pandas as pd
+except ImportError:  # pragma: no cover - optional on lightweight serverless deployments
+    pd = None
 from dotenv import load_dotenv
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -77,10 +81,10 @@ def build_comparison_dataframe(evaluations: Sequence[CandidateEvaluation]) -> pd
     return pd.DataFrame(rows, columns=COMPARISON_COLUMNS)
 
 
-def build_export_dataframe(evaluations: Sequence[CandidateEvaluation]) -> pd.DataFrame:
-    """Build the full DataFrame used for CSV, Excel, and Google Sheets export."""
+def _build_export_rows(evaluations: Sequence[CandidateEvaluation]) -> list[dict[str, Any]]:
+    """Build ordered export row dictionaries without requiring pandas."""
     sorted_evals = _sort_evaluations(evaluations)
-    rows = [
+    return [
         {
             "Candidate": item.candidate_name,
             "Source File": item.source_filename,
@@ -95,15 +99,26 @@ def build_export_dataframe(evaluations: Sequence[CandidateEvaluation]) -> pd.Dat
         }
         for item in sorted_evals
     ]
-    return pd.DataFrame(rows, columns=EXPORT_COLUMNS)
+
+
+def build_export_dataframe(evaluations: Sequence[CandidateEvaluation]) -> Any:
+    """Build the full DataFrame used for CSV, Excel, and Google Sheets export."""
+    if pd is None:
+        raise ExportError("pandas is required to build a DataFrame.")
+    return pd.DataFrame(_build_export_rows(evaluations), columns=EXPORT_COLUMNS)
 
 
 def export_to_csv_bytes(evaluations: Sequence[CandidateEvaluation]) -> bytes:
     """Serialize candidate evaluation results as UTF-8 BOM CSV bytes."""
     if not evaluations:
         raise ExportError("There are no evaluation results to export.")
-    df = build_export_dataframe(evaluations)
-    return df.to_csv(index=False).encode("utf-8-sig")
+    rows = _build_export_rows(evaluations)
+    text_buffer = StringIO()
+    writer = csv.writer(text_buffer)
+    writer.writerow(EXPORT_COLUMNS)
+    for row in rows:
+        writer.writerow([row[col] for col in EXPORT_COLUMNS])
+    return text_buffer.getvalue().encode("utf-8-sig")
 
 
 def _score_fill(score: int) -> PatternFill:
@@ -120,7 +135,7 @@ def export_to_excel_bytes(evaluations: Sequence[CandidateEvaluation]) -> bytes:
     if not evaluations:
         raise ExportError("There are no evaluation results to export.")
 
-    df = build_export_dataframe(evaluations)
+    rows = _build_export_rows(evaluations)
     workbook = Workbook()
 
     # Sheet 1: Detailed candidate comparison results
@@ -134,7 +149,7 @@ def export_to_excel_bytes(evaluations: Sequence[CandidateEvaluation]) -> bytes:
     thin_side = Side(style="thin", color="D1D5DB")
     cell_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
-    headers = list(df.columns)
+    headers = list(EXPORT_COLUMNS)
     sheet.append(headers)
     sheet.row_dimensions[1].height = 28
 
@@ -147,8 +162,9 @@ def export_to_excel_bytes(evaluations: Sequence[CandidateEvaluation]) -> bytes:
 
     score_col_idx = headers.index("Match Score") + 1
 
-    for row_idx, row_values in enumerate(df.itertuples(index=False, name=None), start=2):
-        sheet.append(list(row_values))
+    for row_idx, row_dict in enumerate(rows, start=2):
+        row_values = [row_dict[col] for col in headers]
+        sheet.append(row_values)
         for col_idx, value in enumerate(row_values, start=1):
             cell = sheet.cell(row=row_idx, column=col_idx)
             cell.border = cell_border
@@ -177,7 +193,7 @@ def export_to_excel_bytes(evaluations: Sequence[CandidateEvaluation]) -> bytes:
     for col_idx, header in enumerate(headers, start=1):
         column_letter = get_column_letter(col_idx)
         max_len = max(
-            [len(str(header))] + [len(str(val)) for val in df[header].tolist()]
+            [len(str(header))] + [len(str(row[header])) for row in rows]
         )
         width = min(max(max_len + 4, 14), preferred_widths.get(header, 36))
         sheet.column_dimensions[column_letter].width = width
@@ -304,7 +320,7 @@ def export_to_google_sheets(
         raise ExportError("There are no evaluation results to export.")
 
     client = _authorize_gspread(credentials_json_bytes=credentials_json_bytes)
-    df = build_export_dataframe(evaluations)
+    export_rows = _build_export_rows(evaluations)
 
     title = (spreadsheet_title or "").strip()
     if not title:
@@ -315,7 +331,9 @@ def export_to_google_sheets(
         spreadsheet = client.create(title)
         worksheet = spreadsheet.sheet1
         worksheet.update_title("Screening Results")
-        rows = [list(df.columns)] + df.astype(object).values.tolist()
+        rows = [list(EXPORT_COLUMNS)] + [
+            [row[col] for col in EXPORT_COLUMNS] for row in export_rows
+        ]
         worksheet.update(rows, value_input_option="USER_ENTERED")
     except ExportError:
         raise

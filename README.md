@@ -67,14 +67,14 @@ Open a terminal inside the `resume-screening-tool` folder:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 ```
 
 **macOS / Linux:**
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 ```
 
 ### 3. Obtain and Configure Your OpenAI API Key
@@ -131,6 +131,16 @@ Streamlit will open the dashboard automatically in your browser (typically at `h
 2. In **Section B: Job Description**, upload `sample_data/sample_job_description.txt` (or paste your own job description).
 3. In **Section C: Analyse Resumes**, click **Analyse Resumes**.
 4. Inspect the ranked comparison table, detailed candidate breakdown, and download CSV/Excel reports.
+
+---
+
+## Deploying to Vercel
+
+This repository includes a Vercel-ready serverless backend (`api/index.py`), static dashboard (`public/index.html`), and `vercel.json`, with a lightweight root `requirements.txt` so it fits comfortably within Vercel's Python serverless bundle limit.
+
+1. Import the GitHub repository in [vercel.com/new](https://vercel.com/new).
+2. *(Optional for Real AI Analysis)* Add `OPENAI_API_KEY` (and `OPENAI_MODEL=gpt-4o-mini`) under **Project Settings → Environment Variables**. Without an API key, **Demo Mode** works out of the box.
+3. Click **Deploy**.
 
 ---
 

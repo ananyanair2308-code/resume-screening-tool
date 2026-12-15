@@ -1,0 +1,5 @@
+-r requirements.txt
+streamlit>=1.50.0
+PyMuPDF>=1.24.0
+pandas>=2.2.0
+pytest>=8.2.0
